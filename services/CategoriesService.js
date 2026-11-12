@@ -1,4 +1,5 @@
 import { apiFetch } from '../lib/api'
+import { getProductsByCategory as fetchProductsByCategory } from './ProductsService'
 
 const STORAGE_KEY = 'shelfy.category-overrides.v1'
 
@@ -44,7 +45,7 @@ export async function getCategories() {
 }
 
 export async function getProductsByCategory(category) {
-  return apiFetch(`/products/category/${encodeURIComponent(category)}`)
+  return fetchProductsByCategory(category)
 }
 
 export async function addCategory(category) {

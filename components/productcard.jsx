@@ -32,7 +32,7 @@ export default function ProductCard({ product, onEdit, onDeleted }) {
           >
             <Pencil size={15} aria-hidden="true" />
           </button>
-          <DeleteProduct id={product.id} onDeleted={() => onDeleted(product)} skipApi={Boolean(product.clientKey)} />
+          <DeleteProduct id={product.id} onDeleted={() => onDeleted(product)} />
         </span>
       ) : null}
     </div>

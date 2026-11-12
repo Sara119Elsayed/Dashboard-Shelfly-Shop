@@ -4,7 +4,7 @@ import { deleteProduct } from '../services/ProductsService'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
 
-export default function DeleteProduct({ id, onDeleted, skipApi = false }) {
+export default function DeleteProduct({ id, onDeleted }) {
   const router = useRouter()
   const [deleting, setDeleting] = useState(false)
 
@@ -12,7 +12,7 @@ export default function DeleteProduct({ id, onDeleted, skipApi = false }) {
     if (!confirm('Delete product?')) return
     setDeleting(true)
     try {
-      if (!skipApi) await deleteProduct(id)
+      await deleteProduct(id)
       if (onDeleted) onDeleted()
       else router.push('/dashboard/products')
     } catch (err) {

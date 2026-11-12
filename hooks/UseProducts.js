@@ -48,10 +48,8 @@ export default function useProducts(initialQuery = '') {
 
   async function updateProduct(product, payload) {
     setError(null)
-    const response = product.clientKey
-      ? {}
-      : await ProductsService.editProduct(product.id, payload)
-    const updatedProduct = { ...product, ...payload, ...response, clientKey: product.clientKey }
+    const updatedProduct = await ProductsService.editProduct(product.id, payload, product)
+    updatedProduct.clientKey = product.clientKey
     setProducts((current) => current.map((item) => {
       const isTarget = product.clientKey
         ? item.clientKey === product.clientKey
