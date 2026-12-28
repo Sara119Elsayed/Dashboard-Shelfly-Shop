@@ -125,7 +125,7 @@ export default function CategoriesPage() {
 						<div className="mb-5 flex items-start justify-between gap-4">
 							<div>
 								<h2 className="text-lg font-semibold text-[#17211d]" id="category-form-title">{dialog.category ? 'Edit category' : 'Add category'}</h2>
-								<p className="mt-1 text-sm text-[#77827c]">Category records are managed locally in this demo.</p>
+								<p className="mt-1 text-sm text-[#77827c]">Organize the categories used by your product catalog.</p>
 							</div>
 							<button aria-label="Close dialog" className="flex h-8 w-8 items-center justify-center rounded-md text-[#77827c] hover:bg-[#f3f6f3]" onClick={() => setDialog(null)} type="button">
 								<X size={17} aria-hidden="true" />

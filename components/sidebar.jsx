@@ -1,12 +1,16 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import {
   LayoutDashboard,
   Package,
   FolderTree,
+  LogOut,
 } from 'lucide-react'
+import { clearAuthSession, getAuthSession } from '../lib/auth'
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -16,13 +20,18 @@ const NAV_ITEMS = [
 
 export default function Sidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+  const session = getAuthSession()
+
+  function logout() {
+    clearAuthSession()
+    router.replace('/login')
+  }
 
   return (
     <aside className="flex w-full flex-none flex-col border-b border-[#e2e8e3] bg-white md:h-screen md:w-60 md:border-b-0 md:border-r">
       <div className="flex h-14 flex-none items-center gap-3 px-4 md:h-16 md:border-b md:border-[#e2e8e3] md:px-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#176b52] text-sm font-semibold text-white">
-          S
-        </div>
+        <Image src="/favicon.svg" alt="" width={32} height={32} priority />
         <div className="min-w-0">
           <span className="block text-sm font-semibold text-[#17211d]">Shelfy</span>
         </div>
@@ -53,9 +62,26 @@ export default function Sidebar() {
       </nav>
 
       <div className="hidden border-t border-[#e2e8e3] p-4 md:block">
-        <div className="flex items-center gap-2.5 rounded-md bg-[#f6f8f6] px-3 py-2.5">
-          <span className="h-2 w-2 rounded-full bg-[#2c9b69]" aria-hidden="true" />
+        <div className="mb-2 flex items-center gap-2.5 rounded-md bg-[#f6f8f6] px-3 py-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#176b52] text-xs font-semibold text-white">
+            {session?.name?.charAt(0).toUpperCase() || 'S'}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[#26342d]">{session?.name || 'Shelfy Admin'}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#77827c]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2c9b69]" aria-hidden="true" />
+              Online
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={logout}
+          className="flex h-9 w-full items-center gap-2 rounded-md px-3 text-xs font-medium text-[#68766e] hover:bg-[#fff5f4] hover:text-[#a23d3d]"
+        >
+          <LogOut size={15} aria-hidden="true" />
+          Sign out
+        </button>
       </div>
     </aside>
   )
