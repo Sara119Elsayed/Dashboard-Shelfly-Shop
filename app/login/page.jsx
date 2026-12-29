@@ -148,15 +148,6 @@ export default function LoginPage() {
                 {!loading ? <ArrowRight size={16} aria-hidden="true" /> : null}
               </button>
             </form>
-
-            <div className="mt-6 border-t border-[#eef1ee] pt-5">
-              <p className="text-xs font-semibold text-[#56635c]">Demo account</p>
-              <p className="mt-1.5 text-xs text-[#77827c]">
-                Username <code className="rounded bg-[#f3f6f3] px-1.5 py-0.5 font-medium text-[#36443c]">emilys</code>
-                <span className="mx-2 text-[#c2cbc4]">/</span>
-                Password <code className="rounded bg-[#f3f6f3] px-1.5 py-0.5 font-medium text-[#36443c]">emilyspass</code>
-              </p>
-            </div>
           </div>
           <p className="mt-5 text-center text-xs text-[#89938d]">Authentication provided by DummyJSON</p>
         </div>
