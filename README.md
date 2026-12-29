@@ -10,7 +10,7 @@ https://dashboard-shelfly.vercel.app
 
 ## Tech Stack
 
-- **Frontend:** [React.js, Next.js]
-- **Styling:** [Tailwind CSS]
+- **Frontend:** React.js, Next.js
+- **Styling:** Tailwind CSS
 - **API Integration:** RESTful APIs
 - **Data Source:** [DummyJSON](https://dummyjson.com)
