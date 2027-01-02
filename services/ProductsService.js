@@ -1,132 +1,216 @@
-import { apiFetch } from '../lib/api'
+import { api } from '../lib/api'
 
 const STORAGE_KEY = 'shelfy.product-overrides.v1'
 
-function emptyChanges() {
+function emptyOverrides() {
   return { added: [], updated: {}, deleted: [] }
 }
 
-function readChanges() {
-  if (typeof window === 'undefined') return emptyChanges()
+function readOverrides() {
+  if (typeof window === 'undefined') return emptyOverrides()
+
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}')
+
     return {
       added: Array.isArray(stored.added) ? stored.added : [],
       updated: stored.updated && typeof stored.updated === 'object' ? stored.updated : {},
       deleted: Array.isArray(stored.deleted) ? stored.deleted : [],
     }
   } catch {
-    return emptyChanges()
+    return emptyOverrides()
   }
 }
 
-function writeChanges(changes) {
+function saveOverrides(overrides) {
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(changes))
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides))
   }
 }
 
-function applyChanges(products, query = '') {
-  const { added, updated, deleted } = readChanges()
-  const deletedIds = new Set(deleted.map(String))
-  const searchTerm = query.toLowerCase()
-  const matchesQuery = (product) => !searchTerm || [
+function matchesSearch(product, searchTerm) {
+  if (!searchTerm) return true
+
+  const searchableFields = [
     product.title,
     product.description,
     product.category,
     product.brand,
-  ].some((value) => String(value || '').toLowerCase().includes(searchTerm))
-  const merged = products
-    .filter((product) => !deletedIds.has(String(product.id)))
-    .map((product) => ({ ...product, ...(updated[String(product.id)] || {}) }))
-    .filter(matchesQuery)
-  const existing = new Set(merged.map((product) => String(product.id)))
+  ]
 
-  return [...merged, ...added.filter((product) => (
-    !deletedIds.has(String(product.id)) &&
-    !existing.has(String(product.id)) &&
-    matchesQuery(product)
-  ))]
+  return searchableFields.some((field) =>
+    String(field || '').toLowerCase().includes(searchTerm)
+  )
+}
+
+function applyOverrides(products, query = '') {
+  const overrides = readOverrides()
+  const deletedIds = new Set(overrides.deleted.map(String))
+  const searchTerm = query.toLowerCase()
+  const visibleProducts = []
+
+  for (const product of products) {
+    const productId = String(product.id)
+    if (deletedIds.has(productId)) continue
+
+    const updatedProduct = {
+      ...product,
+      ...(overrides.updated[productId] || {}),
+    }
+
+    if (matchesSearch(updatedProduct, searchTerm)) {
+      visibleProducts.push(updatedProduct)
+    }
+  }
+
+  const existingIds = new Set(visibleProducts.map((product) => String(product.id)))
+
+  for (const product of overrides.added) {
+    const productId = String(product.id)
+
+    if (
+      !deletedIds.has(productId) &&
+      !existingIds.has(productId) &&
+      matchesSearch(product, searchTerm)
+    ) {
+      visibleProducts.push(product)
+    }
+  }
+
+  return visibleProducts
 }
 
 export async function getProducts(limit = 30, skip = 0) {
-  const response = await apiFetch(`/products?limit=${limit}&skip=${skip}`)
-  return { ...response, products: applyChanges(response.products || []) }
+  const { data } = await api.get('/products', { params: { limit, skip } })
+
+  return {
+    ...data,
+    products: applyOverrides(data.products || []),
+  }
 }
 
 export async function getProduct(id) {
-  const changes = readChanges()
-  if (changes.deleted.some((deletedId) => String(deletedId) === String(id))) {
+  const overrides = readOverrides()
+  const productId = String(id)
+
+  if (overrides.deleted.some((deletedId) => String(deletedId) === productId)) {
     throw new Error('Product not found.')
   }
-  const added = changes.added.find((product) => String(product.id) === String(id))
-  if (added) return added
 
-  const product = await apiFetch(`/products/${id}`)
-  return { ...product, ...(changes.updated[String(id)] || {}) }
+  const addedProduct = overrides.added.find(
+    (product) => String(product.id) === productId
+  )
+
+  if (addedProduct) return addedProduct
+
+  const { data } = await api.get(`/products/${id}`)
+
+  return {
+    ...data,
+    ...(overrides.updated[productId] || {}),
+  }
 }
 
-export async function searchProducts(q) {
-  const response = await apiFetch(`/products/search?q=${encodeURIComponent(q)}`)
-  return { ...response, products: applyChanges(response.products || [], q) }
+export async function searchProducts(query) {
+  const { data } = await api.get('/products/search', { params: { q: query } })
+
+  return {
+    ...data,
+    products: applyOverrides(data.products || [], query),
+  }
 }
 
 export async function getCategories() {
-  return apiFetch('/products/categories')
+  const { data } = await api.get('/products/categories')
+  return data
 }
 
 export async function getProductsByCategory(category) {
-  const response = await apiFetch(`/products/category/${encodeURIComponent(category)}`)
-  const products = applyChanges(response.products || []).filter((product) => (
-    String(product.category).toLowerCase() === String(category).toLowerCase()
-  ))
-  return { ...response, products }
+  const encodedCategory = encodeURIComponent(category)
+  const { data } = await api.get(`/products/category/${encodedCategory}`)
+  const products = applyOverrides(data.products || [])
+  const categoryName = String(category).toLowerCase()
+
+  return {
+    ...data,
+    products: products.filter(
+      (product) => String(product.category).toLowerCase() === categoryName
+    ),
+  }
 }
 
 export async function addProduct(payload) {
-  const response = await apiFetch('/products/add', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  const product = { ...response, ...payload }
-  const changes = readChanges()
-  changes.added = [...changes.added.filter((item) => String(item.id) !== String(product.id)), product]
-  changes.deleted = changes.deleted.filter((id) => String(id) !== String(product.id))
-  writeChanges(changes)
+  const { data } = await api.post('/products/add', payload)
+  const product = { ...data, ...payload }
+  const overrides = readOverrides()
+  const productId = String(product.id)
+
+  overrides.added = overrides.added.filter(
+    (item) => String(item.id) !== productId
+  )
+  overrides.added.push(product)
+  overrides.deleted = overrides.deleted.filter(
+    (id) => String(id) !== productId
+  )
+
+  saveOverrides(overrides)
   return product
 }
 
 export async function editProduct(id, payload, currentProduct = {}) {
-  const changes = readChanges()
-  const isAdded = changes.added.some((product) => String(product.id) === String(id))
-  const response = isAdded ? {} : await apiFetch(`/products/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  const product = { ...currentProduct, ...response, ...payload }
+  const overrides = readOverrides()
+  const productId = String(id)
+  const isAdded = overrides.added.some(
+    (product) => String(product.id) === productId
+  )
+
+  let serverChanges = {}
+  if (!isAdded) {
+    const { data } = await api.put(`/products/${id}`, payload)
+    serverChanges = data
+  }
+
+  const updatedProduct = {
+    ...currentProduct,
+    ...serverChanges,
+    ...payload,
+  }
 
   if (isAdded) {
-    changes.added = changes.added.map((item) => String(item.id) === String(id) ? product : item)
+    overrides.added = overrides.added.map((product) =>
+      String(product.id) === productId ? updatedProduct : product
+    )
   } else {
-    changes.updated = { ...changes.updated, [String(id)]: product }
+    overrides.updated[productId] = updatedProduct
   }
-  writeChanges(changes)
-  return product
+
+  saveOverrides(overrides)
+  return updatedProduct
 }
 
 export async function deleteProduct(id) {
-  const changes = readChanges()
-  const isAdded = changes.added.some((product) => String(product.id) === String(id))
-  if (!isAdded) await apiFetch(`/products/${id}`, {
-    method: 'DELETE',
-  })
+  const overrides = readOverrides()
+  const productId = String(id)
+  const isAdded = overrides.added.some(
+    (product) => String(product.id) === productId
+  )
 
-  changes.added = changes.added.filter((product) => String(product.id) !== String(id))
-  delete changes.updated[String(id)]
-  if (!isAdded && !changes.deleted.some((deletedId) => String(deletedId) === String(id))) {
-    changes.deleted = [...changes.deleted, id]
+  if (!isAdded) {
+    await api.delete(`/products/${id}`)
   }
-  writeChanges(changes)
+
+  overrides.added = overrides.added.filter(
+    (product) => String(product.id) !== productId
+  )
+  delete overrides.updated[productId]
+
+  const isAlreadyDeleted = overrides.deleted.some(
+    (deletedId) => String(deletedId) === productId
+  )
+
+  if (!isAdded && !isAlreadyDeleted) {
+    overrides.deleted.push(id)
+  }
+
+  saveOverrides(overrides)
 }

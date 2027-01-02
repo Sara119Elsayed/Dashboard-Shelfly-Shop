@@ -1,29 +1,26 @@
-import { apiFetch } from '../lib/api'
+import { api } from '../lib/api'
 
 export async function getUsers(limit = 30, skip = 0) {
-  return apiFetch(`/users?limit=${limit}&skip=${skip}`)
+  const { data } = await api.get('/users', { params: { limit, skip } })
+  return data
 }
 
 export async function getUser(id) {
-  return apiFetch(`/users/${id}`)
+  const { data } = await api.get(`/users/${id}`)
+  return data
 }
 
 export async function addUser(payload) {
-  return apiFetch('/users/add', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  const { data } = await api.post('/users/add', payload)
+  return data
 }
 
 export async function editUser(id, payload) {
-  return apiFetch(`/users/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
+  const { data } = await api.put(`/users/${id}`, payload)
+  return data
 }
 
 export async function deleteUser(id) {
-  return apiFetch(`/users/${id}`, { method: 'DELETE' })
+  const { data } = await api.delete(`/users/${id}`)
+  return data
 }
